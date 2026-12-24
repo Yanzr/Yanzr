@@ -1,10 +1,17 @@
 import {execFileSync} from 'node:child_process'
-import {writeFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 const login='Yanzr'
 const run=(cmd,...args)=>execFileSync(cmd,args,{encoding:'utf8',maxBuffer:8e6})
 const api=path=>JSON.parse(run('gh','api',path))
 const repos=api('users/'+login+'/repos?per_page=100').filter(r=>!r.private&&!r.fork&&r.name!==login)
 const lang={}
+for(const name of ['tuneloop','controlwise','agentshield']){
+  const repo=repos.find(r=>r.name===name)
+  const file=name+'-demo.svg'
+  const svg=readFileSync(file,'utf8').split('<!--stars-->')[0]
+  const label=repo?'★ '+repo.stargazers_count:''
+  writeFileSync(file,svg.replace('</g></svg>','').trimEnd()+'<!--stars--><text x="304" y="27" fill="#13283a" font-size="16" text-anchor="end">'+label+'</text></g></svg>\n')
+}
 for(const repo of repos){
   for(const [name,count] of Object.entries(api('repos/'+repo.full_name+'/languages')))
     lang[name]=(lang[name]||0)+count
@@ -49,19 +56,28 @@ const chart=entries.map(([name,n],i)=>{
   return ring+'<circle cx="229" cy="'+(y-5)+'" r="6" fill="'+col+'"/>'+txt(246,y,name,17,'white')+txt(490,y,pct.toFixed(1)+'%',17,col,600,'end')
 }).join('')
 card('languages',516,246,txt(26,40,'Top Languages',23,'white',700)+txt(490,39,'BYTES',14,grey,500,'end')+chart+txt(112,148,sorted.length,34,'white',700,'middle')+txt(112,169,'languages',14,grey,400,'middle'))
-// Traverse each week in alternating directions, starting at the newest week.
+// Move across quiet weeks in a wave, visiting all active days in each column.
 const max=days.at(-1).x
 const grid=new Map(days.map(d=>[d.x+','+d.y,d]))
-const path=[]
-for(let x=max;x>=0;x--)for(let j=0;j<7;j++){
-  const y=(max-x)%2?6-j:j
-  path.push({x:Math.round((1060-19*(max+1))/2)+19*x,y:53+19*y,d:grid.get(x+','+y)})
+const path=[],cellsData=[]
+let row=3
+for(let x=0;x<=max;x++){
+  const col=Array.from({length:7},(_,y)=>({x:Math.round((1060-19*(max+1))/2)+19*x,y:53+19*y,d:grid.get(x+','+y)}))
+  cellsData.push(...col)
+  const active=col.filter(p=>p.d?.level).map(p=>p.d.y)
+  const targets=active.length?active:[Math.round(3+2.45*Math.sin(x*.51))]
+  if(row>3)targets.reverse()
+  path.push(col[row])
+  for(const to of targets)while(row!==to){
+    row+=Math.sign(to-row)
+    path.push(col[row])
+  }
 }
-const dur=26,frames=path.length+50
-const cells=path.map(({x,y,d},i)=>{
+const dur=15,frames=path.length+14
+const cells=cellsData.map(({x,y,d})=>{
   if(!d)return ''
   const col=['#213b54','#285b70','#378e90','#50c0ad',mint][d.level]
-  const t=(i+1)/frames
+  const t=(path.findIndex(p=>p.d===d)+1)/frames
   const anim=d.level?'<animate attributeName="fill" values="'+col+';#213b54;'+col+'" keyTimes="0;'+t+';1" calcMode="discrete" dur="'+dur+'s" repeatCount="indefinite"/>':''
   return '<rect x="'+x+'" y="'+y+'" width="15" height="15" rx="4" fill="'+col+'">'+anim+'</rect>'
 }).join('')
