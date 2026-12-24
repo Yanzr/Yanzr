@@ -4,6 +4,13 @@
   <img src="https://skillicons.dev/icons?i=matlab,python,ros,js,html,css,git,linux&amp;theme=dark" alt="MATLAB · Python · ROS · JavaScript · HTML · CSS · Git · Linux" width="390">
 </p>
 
+<p align="center">
+  <img width="49%" src="./stats.svg" alt="GitHub Stats">
+  <img width="49%" src="./languages.svg" alt="Top Languages">
+</p>
+
+![Contribution Snake](./snake.svg)
+
 <table align="center">
 <tr>
 <td align="center" width="33%">
